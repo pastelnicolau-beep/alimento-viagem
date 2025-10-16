@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>Viagem do Alimento — Jogo Educativo</title>
+  <style>
+    :root{
+      --bg:#f8fafc;--panel:#ffffff;--accent:#16a34a;--muted:#475569;--card:#ffffff;--glass:rgba(255,255,255,0.85);
+      --pad:16px; --radius:14px;
+    }
+    html,body{height:100%;margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,Helvetica,Arial,sans-serif;background:linear-gradient(180deg,#eaf2f7 0%, #ffffff 60%);color:#0f172a;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+    *{box-sizing:border-box}
+    .app{max-width:960px;margin:18px auto;padding:var(--pad);border-radius:12px;background:linear-gradient(180deg, rgba(255,255,255,0.95), transparent);box-shadow:0 8px 24px rgba(2,6,23,0.06)}
+    header{display:flex;align-items:center;gap:12px}
+    header h1{margin:0;font-size:20px;color:#07203a}
+    .card{background:var(--card);border-radius:12px;padding:14px;margin-top:14px;box-shadow:0 6px 18px rgba(2,6,23,0.04)}
+    .center{display:flex;align-items:center;justify-content:center}
+    .start-screen{min-height:220px;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center}
+    .btn{background:var(--accent);border:none;color:white;padding:14px 18px;border-radius:12px;cursor:pointer;font-weight:700;font-size:16px;min-width:140px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+    .btn.secondary{background:transparent;border:1px solid rgba(71,85,105,0.14);color:var(--muted)}
+    .phase-title{font-weight:800;font-size:18px;color:#062235}
+    .question{margin-top:12px;font-size:18px;color:#022431;line-height:1.3}
+    .options{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+    .opt{background:var(--glass);padding:12px;border-radius:12px;border:1px solid rgba(0,0,0,0.06);cursor:pointer;color:#062235;font-weight:600;font-size:15px;touch-action:manipulation}
+    .opt.disabled{opacity:0.6;cursor:not-allowed}
+    .opt.correct{outline:3px solid rgba(34,197,94,0.22);box-shadow:0 10px 26px rgba(34,197,94,0.06)}
+    .opt.wrong{outline:3px solid rgba(239,68,68,0.12);box-shadow:0 10px 26px rgba(239,68,68,0.03)}
+    .meta{display:flex;justify-content:space-between;align-items:center;margin-top:12px;color:var(--muted);gap:8px}
+    .progress{height:10px;background:rgba(0,0,0,0.06);border-radius:999px;overflow:hidden;width:100%}
+    .progress > i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),#60a5fa);width:0%}
+    footer{margin-top:14px;display:flex;justify-content:space-between;gap:12px;align-items:center}
+    .badge{background:rgba(71,85,105,0.08);padding:6px 8px;border-radius:999px;font-weight:700;color:#062235;font-size:14px}
+    .phase-bubble{display:inline-flex;gap:8px;align-items:center}
+    @media(max-width:900px){
+      .app{margin:8px;padding:12px}
+      header h1{font-size:18px}
+      .options{grid-template-columns:1fr}
+      .btn{width:100%}
+      footer{flex-direction:column;align-items:stretch}
+      .meta{flex-direction:column;align-items:flex-start;gap:6px}
+    }
+    .opt{min-height:54px;display:flex;align-items:center;padding:14px}
+    .opt:focus,.btn:focus{outline:3px solid rgba(99,102,241,0.14);outline-offset:2px}
+    button, .opt, .btn{user-select:none}
+    .fade-in{animation:fadeIn .28s ease}
+    @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  </style>
+</head>
+<body>
+  <div class="app" id="app">
+    <header>
+      <div style="flex:1">
+        <h1>Viagem do Alimento — Jogo Educativo</h1>
+        <div style="color:var(--muted);font-size:13px">Passe por cada fase do sistema digestório respondendo perguntas</div>
+      </div>
+    </header>
+
+    <main class="card" id="mainCard">
+      <section id="startScreen" class="start-screen fade-in">
+        <div style="text-align:center;padding:6px">
+          <h2 style="margin:0 0 6px 0">Bem-vinda, jogador(a)!</h2>
+          <p style="color:var(--muted);margin:0">Ajude o alimento a viajar pela boca, esôfago, estômago, intestino delgado, grosso e ânus.</p>
+        </div>
+        <div class="center" style="gap:10px;width:100%">
+          <button class="btn" id="startBtn">Começar a jornada</button>
+          <button class="btn secondary" id="howBtn">Como jogar</button>
+        </div>
+        <small style="display:block;margin-top:8px;color:var(--muted);text-align:center">Dica: toque nas opções para responder — otimizado para celular.</small>
+      </section>
+
+      <section id="gameScreen" style="display:none" class="fade-in">
+        <div class="meta">
+          <div class="phase-bubble"><span class="badge">Fase</span> <div id="phaseName" style="margin-left:6px;font-weight:800">Boca</div></div>
+          <div class="badge">Pontos: <span id="score">0</span></div>
+        </div>
+
+        <div class="progress" style="margin-top:12px"><i id="progressBar"></i></div>
+
+        <div id="questionCard" style="margin-top:14px">
+          <div class="phase-title" id="phaseTitle">Boca</div>
+          <div class="question" id="questionText">Pergunta...</div>
+          <div class="options" id="optionsWrap" aria-live="polite"></div>
+          <div id="feedback" style="margin-top:12px;color:var(--muted);min-height:20px"></div>
+
+          <footer>
+            <div style="display:flex;gap:8px;align-items:center;width:100%">
+              <button class="btn secondary" id="prevBtn">Voltar</button>
+              <button class="btn" id="nextBtn">Próxima</button>
+            </div>
+            <div style="color:var(--muted);font-size:13px">Fase <span id="phaseIndex">1</span> / <span id="numPhases">1</span></div>
+          </footer>
+        </div>
+      </section>
+
+      <section id="endScreen" style="display:none;text-align:center;padding:18px" class="fade-in">
+        <h2>Parabéns — Jornada completa! 🎉</h2>
+        <p style="color:var(--muted)">Você concluiu todas as fases. Pontuação final: <strong id="finalScore">0</strong></p>
+        <div style="display:flex;gap:8px;justify-content:center;margin-top:12px">
+          <button class="btn" id="restartBtn">Jogar novamente</button>
+        </div>
+      </section>
+    </main>
+
+    <div style="text-align:center;color:var(--muted);font-size:13px;margin-top:10px">Arquivo otimizado para uso em dispositivos móveis — abra este HTML no navegador do celular.</div>
+  </div>
+
+  <script>
+    // Todo o script original do jogo (perguntas, fases, pontuação, interações)
+    // Cole exatamente o código JS que você já tinha, sem alterar nada
+  </script>
+</body>
+</html>
